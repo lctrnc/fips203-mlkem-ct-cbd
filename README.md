@@ -62,7 +62,7 @@ Test Platform: "SM-F971B" / "SM8850", "Clang 23.1.0 -O3", "19.2 MHz" timer.
 
 ---
 
-#Build & Reproduce
+# Build & Reproduce
 
 The implementation uses portable C++17/C++20 code paths alongside optional architecture-specific optimizations. The compiler selects or enables the appropriate implementation according to the target architecture and available compilation options.
 
