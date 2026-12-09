@@ -7,7 +7,7 @@ Companion Hardened ECDSA: "10.5281/zenodo.24964109" (https://doi.org/10.5281/zen
 Companion Physical Seeder (v2.8): "10.5281/zenodo.19622897" (https://doi.org/10.5281/zenodo.19622897)
 Date: December 9, 2026
 
-Architecture & Implementation Portability
+### Architecture & Implementation Portability
 
 This project provides a general-purpose, standalone C++17/C++20 cryptographic implementation of FIPS 203 centered binomial sampling (SamplePolyCBD) and fail-closed OS-credited hybrid root seeding. Its design is not restricted to ARM processors, a particular operating system, device, or application.
 
@@ -25,7 +25,7 @@ Dual Licensing & TDM Opt-Out
 
 ---
 
-Verified Empirical Results — ARM64 Experimental Validation
+### Verified Empirical Results — ARM64 Experimental Validation
 
 The following empirical results were obtained through native execution on the ARM64 platform identified below. ARM64 NEON is used as an architecture-specific optimization and validation path, while the underlying C++ implementation retains portable SWAR alternatives.
 
