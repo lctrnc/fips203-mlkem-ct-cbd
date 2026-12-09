@@ -62,12 +62,13 @@ Test Platform: "SM-F971B" / "SM8850", "Clang 23.1.0 -O3", "19.2 MHz" timer.
 
 ---
 
-Build & Reproduce
+#Build & Reproduce
 
 The implementation uses portable C++17/C++20 code paths alongside optional architecture-specific optimizations. The compiler selects or enables the appropriate implementation according to the target architecture and available compilation options.
 
-# On-device ARM64 validation build with Clang 23.1.0 (-std=c++17).
-# Also clean under -std=c++20 -Wall -Wextra -Wpedantic.
+On-device ARM64 validation build with Clang 23.1.0 (-std=c++17).
+Also clean under -std=c++20 -Wall -Wextra -Wpedantic.
+
 clang++ -O3 -std=c++17 -pthread mlkem_cbd_hardened.cpp -o mlkem_cbd && ./mlkem_cbd
 
 The reported benchmark and dudect measurements correspond to the ARM64 test environment specified above. Building or deploying the portable implementation on another supported platform does not imply identical performance, timing distributions, or hardware-specific security features.
