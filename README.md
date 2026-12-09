@@ -1,4 +1,4 @@
-Hardened FIPS 203 ML-KEM Constant-Time CBD Sampler & Fail-Closed Hybrid Root Seeder (v2.0)
+# Hardened FIPS 203 ML-KEM Constant-Time CBD Sampler & Fail-Closed Hybrid Root Seeder (v2.0)
 
 Author: Andrés Pirolo (Andrés Sebastián Pirolo, ORCID: "0009-0004-3899-1222" (https://orcid.org/0009-0004-3899-1222))
 Concept DOI (Zenodo — Supersedes v1.0): "10.5281/zenodo.19635732" (https://doi.org/10.5281/zenodo.19635732)
