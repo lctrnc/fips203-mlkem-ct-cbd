@@ -1,0 +1,323 @@
+Licensed under PolyForm Noncommercial License 1.0.0
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree
+to them as both strict obligations and conditions to all
+your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the
+software to do everything you might do with the software
+that would otherwise infringe the licensor's copyright
+in it for any permitted purpose.  However, you may
+only distribute the software according to [Distribution
+License](#distribution-license) and make changes or new works
+based on the software according to [Changes and New Works
+License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license
+to distribute copies of the software.  Your license
+to distribute covers distributing the software with
+changes and new works permitted by [Changes and New Works
+License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of
+the software from you also gets a copy of these terms or the
+URL for them above, as well as copies of any plain-text lines
+beginning with `Required Notice:` that the licensor provided
+with the software.  For example:
+
+> Required Notice: Copyright 2026 Andres Sebastian Pirolo (ORCID: 0009-0004-3899-1222)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to
+make changes and new works based on the software for any
+permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that
+covers patent claims the licensor can license, or becomes able
+to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for
+the benefit of public knowledge, personal study, private
+entertainment, hobby projects, amateur pursuits, or religious
+observance, without any anticipated commercial application,
+is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution,
+public research organization, public safety or health
+organization, environmental protection organization,
+or government institution is use for a permitted purpose
+regardless of the source of funding or obligations resulting
+from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the
+law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of
+your licenses to anyone else, or prevent the licensor from
+granting licenses to anyone else.  These terms do not imply
+any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or
+contributes to infringement of any patent, your patent license
+for the software granted under these terms ends immediately. If
+your company makes such a claim, your patent license ends
+immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have
+violated any of these terms, or done anything with the software
+not covered by your licenses, your licenses can nonetheless
+continue if you come into full compliance with these terms,
+and take practical steps to correct past violations, within
+32 days of receiving notice.  Otherwise, all your licenses
+end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without
+any warranty or condition, and the licensor will not be liable
+to you for any damages arising out of these terms or the use
+or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these
+terms, and the **software** is the software the licensor makes
+available under these terms.
+
+**You** refers to the individual or entity agreeing to these
+terms.
+
+**Your company** is any legal entity, sole proprietorship,
+or other kind of organization that you work for, plus all
+organizations that have control over, are under the control of,
+or are under common control with that organization.  **Control**
+means ownership of substantially all the assets of an entity,
+or the power to direct its management and policies by vote,
+contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the
+software under these terms.
+
+**Use** means anything you do with the software requiring one
+of your licenses.
+
+==================================================
+STATEMENT OF PRIOR ART AND ADDITIONAL LICENSE TERMS
+Aligned with PolyForm Noncommercial License 1.0.0
+==================================================
+
+Author: Andres Sebastian Pirolo
+ORCID:  0009-0004-3899-1222
+Email:  andrespirolo@gmail.com / lctrnc1@gmail.com
+
+Concept DOI: https://doi.org/10.5281/zenodo.19635732
+Repository:  https://github.com/lctrnc/fips203-mlkem-ct-cbd
+
+1. PERMITTED USE
+
+Academic research, independent study, education, benchmarking, validation,
+reproducibility studies, and experimental evaluation is permitted under the
+terms of the PolyForm Noncommercial License 1.0.0, provided proper
+attribution is given.
+
+==================================================
+
+2. STATEMENT OF PRIOR ART
+
+This document constitutes a formal public disclosure establishing prior art
+for the following work:
+
+  Title:    Hardened FIPS 203 ML-KEM Constant-Time CBD Sampling
+            and Fail-Closed MESI Hybrid Root Seeding
+
+  Files:    mlkem_cbd_hardened_v4.cpp
+            results_mlkem_cbd_hardened_v4.txt
+            pirolo2026_fips203_mlkem_ct_cbd_v4.pdf
+            pirolo2026_fips203_mlkem_ct_cbd_v4.tex
+            README_v4.md
+            LICENSE_v4.txt
+
+  Language: C/C++ (implementation agnostic; method is software- and hardware-agnostic)
+  Target architecture: any (CPU, GPU, FPGA, ASIC, or equivalent).
+
+  Specific contributions disclosed herein:
+
+  (a) Cross-core MESI cache-coherence contention physical entropy harvester
+      for FIPS 203 external root seeds (d, z, m), recording both coherence
+      latency deltas (MESI_dt) and bus arbitration race counts (MESI_race)
+      across shared 64-byte cache-line RMW bursts, conditioned via SHAKE-256
+      and mixed into a fail-closed, operating-system-credited hybrid root
+      seeder gated by dynamically computed SP 800-90B Section 4.4 RCT/APT
+      cutoffs and MCV/lag diagnostics.
+  (b) Unified zero-dependency constant-time FIPS 202 SHAKE-256 and bit-exact
+      FIPS 203 Algorithm 8 SamplePolyCBD_{2,3} subsystem (portable SWAR and
+      order-preserving vectorized interleaving paths) with constant-time
+      signed-to-Z_3329 modular reduction (poly_to_zq) and empirical stack
+      residue probing plus boundary stack scrubbing (scrub_stack).
+  (c) Identification and correction of the even/odd vectorized CBD_2 coefficient
+      permutation defect via lane interleaving, preserving bit-exact FIPS 203
+      Algorithm 8 ordering and Fujisaki-Okamoto deterministic re-encryption.
+  (d) Distinct-input-per-call first- and second-order dudect self-auditing
+      methodology calibrated with a single-branch micro-leak control, dual A/A
+      negative controls, and injected-delay dose-response empirical MDE_80
+      validation under confirmed hardware Data-Independent Timing (FEAT_DIT).
+
+==================================================
+
+3. SCOPE OF THE LICENSE (SOFTWARE- AND HARDWARE-AGNOSTIC)
+
+All implementations of the methods described herein -- whether in software
+or hardware -- are governed exclusively by the PolyForm Noncommercial
+License 1.0.0.
+
+This includes implementations in any programming language and on any
+programmable or dedicated hardware platform, including but not limited to
+CPU, GPU, FPGA, ASIC, or similar architectures (hardware-agnostic and
+software-agnostic scope).
+
+License applicability is determined by functional equivalence rather than
+textual similarity. The license applies to reimplementations in any
+programming language, mathematically equivalent formulations producing
+substantially similar behavior, and any system reproducing the same
+MESI cache-coherence hybrid root-seeding, constant-time FIPS 203 CBD
+sampling, stack scrubbing, and dose-response timing-audit architecture.
+
+There is no de minimis exception. Extraction, refactoring, translation,
+paraphrasing, or reimplementation after exposure constitutes derivative use.
+
+Any individual or entity that has reviewed, studied, tested, or otherwise
+been exposed to the materials in this record shall be considered
+knowledge-contaminated. Subsequent implementations are not considered
+clean-room unless supported by contemporaneous, auditable evidence of
+prior independent development.
+
+==================================================
+
+4. NONCOMMERCIAL RESTRICTION
+
+Any use of this work that falls outside the definition of noncommercial use,
+as defined by the PolyForm Noncommercial License 1.0.0, is not permitted
+under this license.
+
+==================================================
+
+5. COMMERCIAL AND OPERATIONAL USE
+
+Any commercial, corporate, governmental, financial, military, or
+revenue-generating use -- in whole or in part -- requires explicit written
+authorization from the author. This includes integration into commercial
+cryptographic libraries or software (in any language), security modules,
+infrastructure systems, proprietary edge or cloud deployments, or hardware
+and firmware implementations (including FPGA and ASIC designs).
+
+Commercial licensing contact: lctrnc1@gmail.com / andrespirolo@gmail.com
+
+==================================================
+
+6. DERIVATIVE WORKS AND FUNCTIONAL EQUIVALENCE
+
+Reimplementation, translation, refactoring, architectural modification,
+optimization, or claims of functional equivalence do not remove a work from
+the scope of the PolyForm Noncommercial License 1.0.0.
+
+6.a. CODE SIZE IRRELEVANCE (NO MINIMUM THRESHOLD)
+
+The applicability of the PolyForm Noncommercial License 1.0.0 is independent
+of code size, number of lines, percentage of implementation, degree of
+literal similarity, or partial extraction. There is no minimum threshold.
+
+==================================================
+
+7. KNOWLEDGE CONTAMINATION AND ATTRIBUTION
+
+Exposure to this work constitutes prior knowledge of the disclosed methods.
+Subsequent implementations making material use of the disclosed concepts
+remain subject to attribution and license requirements.
+
+==================================================
+
+8. INTELLECTUAL PROPERTY OWNERSHIP
+
+All intellectual property rights remain with the author, subject only to
+the permissions explicitly granted under the PolyForm Noncommercial
+License 1.0.0.
+
+==================================================
+
+9. NO ADDITIONAL RIGHTS GRANTED
+
+This document does not grant any rights beyond those expressly provided by
+the PolyForm Noncommercial License 1.0.0.
+
+==================================================
+
+10. ENFORCEMENT AND REMEDIES
+
+Any use in violation of the PolyForm Noncommercial License 1.0.0 shall be
+addressed through the remedies provided by that license and by applicable
+international law.
+
+==================================================
+
+11. VERSIONING
+
+Updates to presentation, terminology, benchmarks, or documentation do not
+alter the core methodological contributions, the scope of protection, or
+the license terms. The most recent license statement is authoritative.
+
+==================================================
+
+12. KNOWLEDGE CONTAMINATION
+
+Any individual or entity that has reviewed, studied, tested, or otherwise
+been exposed to the materials in this record shall be considered
+knowledge-contaminated. Subsequent implementations are not considered
+clean-room unless supported by contemporaneous, auditable evidence of
+prior independent development.
+
+==================================================
+
+Any direct or derivative commercial implementation in closed-source software,
+EDA tools, or cloud-based platforms without a prior commercial license shall
+be considered willful infringement under WIPO treaties, the Berne Convention,
+and the DTSA. In the event of litigation, the infringing party shall bear all
+court costs, expert witness fees, and software forensic audit expenses.
+
+
+(c) 2026 Andres Sebastian Pirolo. All rights reserved.
+Buenos Aires, Argentina
+ORCID: 0009-0004-3899-1222
+
+lctrnc1@gmail.com
+andrespirolo@gmail.com

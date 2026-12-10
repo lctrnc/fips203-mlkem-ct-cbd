@@ -1,0 +1,428 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.15cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{piroblue}{RGB}{18, 53, 91}
+\definecolor{piroblueLight}{RGB}{235, 242, 248}
+\definecolor{piroteal}{RGB}{20, 118, 126}
+\definecolor{piroamber}{RGB}{178, 102, 24}
+\definecolor{textgrey}{RGB}{75, 75, 75}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=piroblue,
+    citecolor=piroblue,
+    urlcolor=piroblue,
+    pdftitle={Hardened FIPS 203 ML-KEM Constant-Time CBD Sampling and Fail-Closed MESI Hybrid Root Seeding (v5.0)},
+    pdfauthor={Andrés Sebastián Pirolo},
+    pdfkeywords={ML-KEM, CRYSTALS-Kyber, FIPS 203, FIPS 202, SHAKE-256, SamplePolyCBD, ARM64 NEON, x86-64 AVX2, MESI cache coherence, physical entropy seeder, constant-time cryptography, dudect, permutation calibration, dose-response calibration, FEAT_DIT, post-quantum cryptography, tdm-reservation:1, noai, noimageai, no-ai-training}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize\sffamily\textcolor{textgrey}{Andr\'es Pirolo $|$ \href{https://github.com/lctrnc/fips203-mlkem-ct-cbd}{https://github.com/lctrnc/fips203-mlkem-ct-cbd}}}
+\fancyfoot[R]{\footnotesize\sffamily\textbf{\textcolor{piroblue}{\thepage}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\emergencystretch=2em
+
+\begin{document}
+
+% ============================================================================
+% DEDICATED TITLE PAGE
+% ============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.25cm}
+\textcolor{piroblue}{\rule{\textwidth}{1.5pt}}
+\vspace{0.40cm}
+
+{\LARGE\sffamily\bfseries\color{piroblue}
+Hardened FIPS~203 ML-KEM Constant-Time CBD Sampling\\[4pt]
+and Fail-Closed MESI Hybrid Root Seeding (v5.0) \par}
+
+\vspace{0.40cm}
+\textcolor{piroblue}{\rule{\textwidth}{1.5pt}}
+\vspace{0.55cm}
+
+{\Large\sffamily\bfseries Andr\'es Sebasti\'an Pirolo \par}
+\vspace{0.20cm}
+{\normalsize\sffamily\color{textgrey}
+Independent Researcher, Buenos Aires, Argentina \\[2pt]
+ORCID: \href{https://orcid.org/0009-0004-3899-1222}{0009-0004-3899-1222} \\[2pt]
+Repository: \href{https://github.com/lctrnc/fips203-mlkem-ct-cbd}{\texttt{https://github.com/lctrnc/fips203-mlkem-ct-cbd}} \\[2pt]
+Correspondence \& Commercial Licensing: \href{mailto:lctrnc1@gmail.com}{\texttt{lctrnc1@gmail.com}} \par}
+
+\vspace{0.45cm}
+{\normalsize\sffamily
+\textbf{\color{piroblue}Date:} December 10, 2026 \quad$|$\quad
+\textbf{\color{piroblue}Concept DOI:} \href{https://doi.org/10.5281/zenodo.19635732}{\texttt{10.5281/zenodo.19635732}} \\[3pt]
+\textbf{\color{piroblue}Manuscript License:} CC BY-NC-ND 4.0 \quad$|$\quad
+\textbf{\color{piroblue}Code License:} PolyForm Noncommercial 1.0.0 \par}
+
+\vspace{0.22cm}
+{\small\sffamily\textit{Open for academic collaboration and institutional partnerships.} \par}
+
+\vspace{0.45cm}
+\colorbox{piroblueLight}{%
+\parbox{0.93\textwidth}{%
+\vspace{0.26cm}
+\textbf{\sffamily\color{piroblue}Abstract}\\[0.14cm]
+\small\rmfamily
+Post-quantum key encapsulation under NIST FIPS~203 (ML-KEM) depends on deterministic pseudorandom expansion via FIPS~202 \texttt{SHAKE-256} and constant-time Centered Binomial Distribution (CBD) sampling (\texttt{SamplePolyCBD}$_\eta$, $\eta\in\{2,3\}$) to preserve both Module-LWE hardness and bit-exact Fujisaki--Okamoto (FO) deterministic re-encryption inside \texttt{ML-KEM.Decaps}. Release~v5.0 presents a zero-dependency, portable C++17/C++20 cryptographic subsystem implementing standalone \texttt{SHAKE-256}, bit-exact SWAR, ARM64 NEON (\texttt{vzip1q\_s8}/\texttt{vzip2q\_s8}), and x86-64 AVX2 (\texttt{\_mm256\_unpacklo/hi\_epi8}) CBD samplers qualified with \texttt{\_\_restrict\_\_}, constant-time canonical $\mathbb{Z}_{3329}$ reduction (\texttt{poly\_to\_zq}), operation-boundary stack-scrubbed public wrappers (\texttt{*\_scrubbed}), and a dual-gated, fail-closed MESI cache-coherence hybrid root seeder restricted exclusively to external ML-KEM root seeds $(d,z,m)$.
+
+To eliminate staging-induced L1 cache bias uncovered during iterative multi-model adversarial auditing, the \texttt{dudect} harness fills a single 64-byte-aligned staging buffer directly in-place via a branchless per-call \texttt{xorshift64*} stream followed by a full hardware barrier (\texttt{dsb sy; isb} / \texttt{mfence; lfence}) prior to timing, accompanied by signed Welch's~$t$ reporting, 1{,}000-trial non-parametric label-permutation null checks, and 20-repeat monotonic dose-response calibration. Across two distinct platforms and compilers---ARM64 bare-metal (\texttt{SM-F971B}/\texttt{SM8850}, \texttt{Clang 23.1.0 -O3}, 8 physical cores) and x86-64 cloud VM (Google Colab Intel Xeon 2.20\,GHz KVM, \texttt{GCC 13.3.0 -O3 -march=native}, 2 same-core SMT vCPUs)---all deterministic correctness gates pass with zero compiler warnings and all \textbf{27/27 kernel \texttt{dudect} audits pass} (18/18 on ARM64 across \texttt{FEAT\_DIT} OFF/ON with $|t|\le 3.76$; 9/9 on x86-64 AVX2 with $|t|\le 2.43$; 0/1{,}000 label-permutation exceedances on every A/A control). On bare-metal ARM64, \texttt{cbd2\_neon} achieves 123.625\,M\,poly/s (8.1\,ns/poly Core~7) and 488.989\,M\,poly/s (8 threads), while dual-gated MESI seeding (\texttt{C0<->C7}, verified via \texttt{sched\_getcpu}) passes both latency and arbitration-race health gates in 73.85\,ms. On virtualized KVM with same-core SMT siblings, \texttt{cbd2\_avx2} achieves 44.221\,M\,poly/s (22.6\,ns/poly, 8.2$\times$ over portable SWAR) while hypervisor preemption trips \texttt{race\_gate=FAIL} (\texttt{run=11{,}796}), empirically validating runtime stream zeroing and OS-only entropy crediting.
+\vspace{0.26cm}%
+}}
+
+\vspace{0.42cm}
+\begin{flushleft}
+\small\textbf{\color{piroblue}Keywords:} ML-KEM, FIPS~203, FIPS~202, \texttt{SHAKE-256}, \texttt{SamplePolyCBD}, ARM64 NEON, x86-64 AVX2, MESI cache coherence, hybrid root seeder, constant-time cryptography, \texttt{dudect}, permutation calibration, dose-response calibration, \texttt{FEAT\_DIT}.
+\end{flushleft}
+\vfill
+\end{titlepage}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The standardization of ML-KEM in NIST FIPS~203~\cite{fips203} elevates constant-time polynomial sampling and root entropy hygiene to first-class security requirements across mobile, embedded, and cloud deployments. Every ML-KEM key generation (\texttt{ML-KEM.KeyGen}) and encapsulation (\texttt{ML-KEM.Encaps}) draws secret noise and error polynomials via \texttt{SamplePolyCBD}$_\eta(\text{PRF}_\eta(\sigma, N))$, where $\text{PRF}_\eta$ is instantiated with FIPS~202 \texttt{SHAKE-256}~\cite{fips202}. Because decapsulation (\texttt{ML-KEM.Decaps}) relies on the Fujisaki--Okamoto (FO) transform to deterministically re-encrypt the recovered message $m'$ from derived coins, any divergence from the exact bit-level indexing of Algorithm~8 breaks interoperability or introduces decryption failures. Conversely, non-constant-time branches, pointer-alias checks, or uncleaned stack residue risk side-channel or cold-memory recovery of secret polynomials.
+
+This release (\textbf{v5.0}, superseding v1.0--v4.0 under Concept DOI \texttt{10.5281/zenodo.19635732}) delivers a self-contained, zero-dependency C++17/C++20 subsystem addressing four practical engineering challenges:
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+    \item \textbf{Multi-architecture bit-exact FIPS~203 Algorithm~8 sampling:} Portable 64-bit/24-bit SWAR kernels alongside exact-order vectorized implementations for ARM64 NEON (\texttt{vzip1q\_s8}/\texttt{vzip2q\_s8}) and x86-64 AVX2 (\texttt{\_mm256\_unpacklo/hi\_epi8} and \texttt{\_mm256\_cvtepi8\_\allowbreak epi16}), qualified with \texttt{\_\_restrict\_\_} to eliminate compiler auto-vectorizer alias branches, plus constant-time canonical reduction \texttt{poly\_to\_zq} to $\mathbb{Z}_{3329}$.
+    \item \textbf{Dual-gated fail-closed MESI hybrid root seeding:} Restricted strictly to external ML-KEM root seeds $(d, z, m)$---never replacing internal deterministic \texttt{SHAKE-256} PRF expansion---combining OS CSPRNG entropy (\texttt{getrandom}) with cross-core atomic cache-line contention (\texttt{MESI\_dt} and \texttt{MESI\_race}) independently gated by dynamically computed SP~800-90B~\cite{sp80090b} RCT/APT cutoffs and runtime \texttt{sched\_getcpu()} verification.
+    \item \textbf{Operation-boundary stack hygiene:} Public \texttt{*\_scrubbed} wrappers that clear spilled register words via \texttt{scrub\_stack()} (and \texttt{\_mm256\_zeroupper()} on AVX2), empirically audited by an 8\,KiB stack-residue probe against a leaky positive control on both Clang~23 and GCC~13.
+    \item \textbf{Artifact-free direct-fill \texttt{dudect} methodology:} Replacing two-pool \texttt{memcpy} staging (which adversarial review proved can induce false-positive L1/offset bias in virtualized environments) with branchless in-place \texttt{xorshift64*} direct filling, full memory/instruction barriers, signed Welch's~$t$ reporting, 1{,}000-trial non-parametric label-permutation checks, and 20-repeat monotonic dose-response calibration.
+\end{enumerate}
+
+% ============================================================================
+\section{FIPS~203 Subsystem Architecture and Constant-Time Hygiene}
+\label{sec:arch}
+
+\subsection{Standalone FIPS~202 \texttt{SHAKE-256} and Operation-Boundary Stack Scrubbing}
+\label{sec:shake}
+
+To avoid external cryptographic library dependencies while maintaining full auditability, \texttt{mlkem\_cbd\_hardened\_v5.cpp} implements \texttt{keccak\_f1600} and \texttt{shake256\_xof} (rate $r=136$\,B, domain-separation suffix \texttt{0x1F}, pad bit \texttt{0x80}) from first principles using constant-time bitwise operations and fixed loop bounds. By default (\texttt{KECCAK\_ZERO\_TEMPS=0}), Keccak round temporaries remain register-promotable while the 200-byte state, input block, and output block are zeroized through \texttt{volatile}-qualified writes (\texttt{secure\_zero}); builders can A/B-test aggressive inner-temporary zeroization via \texttt{-DKECCAK\_ZERO\_TEMPS=1} and measure permutation latency directly in gate \texttt{[P0]}.
+
+Because optimizing compilers may still spill intermediate words onto the call stack---particularly on x86-64 with 16 general-purpose registers versus 31 on ARM64---v5.0 exposes operation-boundary public wrappers (\texttt{fips203\_prf\_cbd2\_swar\_scrubbed}, \texttt{\_neon\_scrubbed}, \texttt{\_avx2\_scrubbed}, and \texttt{fips203\_prf\_cbd3\_\allowbreak swar\_scrubbed}) that invoke \texttt{scrub\_stack()} (overwriting 8\,KiB of caller-below stack via \texttt{volatile} writes and a compiler memory barrier) and \texttt{\_mm256\_zeroupper()} on AVX2 before returning.
+
+\subsection{Bit-Exact Algorithm~8 \texttt{SamplePolyCBD}$_\eta$ (SWAR, NEON, AVX2) and \texttt{poly\_to\_zq}}
+\label{sec:cbd}
+
+For $\eta=2$, FIPS~203 Algorithm~8 consumes 128 bytes (4 bits per coefficient: $a_i = b_{4i}+b_{4i+1}$, $b_i = b_{4i+2}+b_{4i+3}$, $f_i = a_i - b_i \in [-2,2]$); for $\eta=3$, it consumes 192 bytes (6 bits per coefficient, $f_i \in [-3,3]$). All CBD kernels accept \texttt{\_\_restrict\_\_}-qualified pointers so neither Clang nor GCC emits runtime pointer-overlap alias branches during auto-vectorization (verified by x86-64 assembly inspection: 0 conditional jumps in \texttt{cbd2\_swar} and \texttt{cbd2\_avx2}; only the fixed loop counter \texttt{jne} in \texttt{cbd3\_swar}).
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Portable SWAR (\texttt{cbd2\_swar}, \texttt{cbd3\_swar}):} Processes 64-bit words (16 coefficients/iter for $\eta=2$) and 24-bit groups (4 coefficients/iter for $\eta=3$) using purely bitwise masking, shifts, and additions/subtractions with zero secret-dependent branches or lookup tables.
+    \item \textbf{ARM64 NEON (\texttt{cbd2\_neon}):} Processes 16 input bytes (32 coefficients) per iteration using 128-bit vector bitwise ops, computing signed even/odd coefficient vectors (\texttt{even\_c}, \texttt{odd\_c}) and restoring exact FIPS~203 coefficient order via \texttt{vzip1q\_s8}/\texttt{vzip2q\_s8} followed by \texttt{vmovl\_s8} sign-extension to \texttt{int16\_t}.
+    \item \textbf{x86-64 AVX2 (\texttt{cbd2\_avx2}):} Processes 32 input bytes (64 coefficients) per iteration in 4 loop passes. Masks \texttt{0x55}, \texttt{0x33}, and \texttt{0x0F} neutralize cross-byte bit propagation from \texttt{\_mm256\_srli\_epi16}. In-lane byte interleaving (\texttt{\_mm256\_unpacklo\_epi8}/\texttt{hi\_epi8}) places coefficients $[0..15\,|\,32..47]$ in \texttt{lo} and $[16..31\,|\,48..63]$ in \texttt{hi}; four unaligned \texttt{\_mm256\_cvtepi8\_epi16} stores write all 64 coefficients in exact FIPS~203 order without alignment undefined behavior.
+    \item \textbf{Canonical $\mathbb{Z}_{3329}$ Mapping (\texttt{poly\_to\_zq}):} Maps signed representatives $p_i\in[-\eta,\eta]$ to $[0,3328]$ in constant time via arithmetic sign-bit masking: $m = -\lfloor \text{uint16}(p_i)/2^{15}\rfloor$, $p_i \leftarrow p_i + (m \mathbin{\&} 3329)$.
+\end{itemize}
+
+\subsection{Dual-Gated Fail-Closed MESI Cache-Coherence Hybrid Root Seeder}
+\label{sec:mesi}
+
+In ML-KEM, fresh randomness is required \emph{solely} for the external root seeds $(d, z)$ in \texttt{ML-KEM.KeyGen} and $m$ in \texttt{ML-KEM.Encaps}; once sampled, all downstream PRF expansions remain strictly deterministic so FO re-encryption in \texttt{ML-KEM.Decaps} is preserved by construction. The hybrid seeder \texttt{harvest\_mesi\_hybrid\_root\_seed} supplements the OS CSPRNG with microarchitectural cache-coherence contention:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+    \item Two threads are pinned via \texttt{sched\_setaffinity} to cores $(C_a, C_b) = (0, N_{\text{hw}}-1)$, and actual execution CPUs are recorded at runtime via \texttt{sched\_getcpu()} alongside Linux \texttt{sysfs} core/SMT topology and \texttt{/proc/cpuinfo} hypervisor detection.
+    \item Both threads contend on a single 64-byte-aligned \texttt{std::atomic<uint64\_t>} cache line using \texttt{fetch\_add(1, acq\_rel)}. On separate physical cores, ownership ping-pongs between Modified and Invalid/Shared MESI states across the interconnect.
+    \item For each of $36{,}528$ samples (per seed $d,z,m$), the harvester performs a burst of $8$ atomic RMWs and records two 8-bit observables: timing deltas $\Delta t_i = (\text{ticks}_i - \text{ticks}_{i-1})\bmod 256$ (\texttt{raw\_dt}) and arbitration race increments $\Delta v_i = (v_i - v_{i-1})\bmod 256$ (\texttt{raw\_race}).
+    \item \textbf{Dual Health Gating and Credit Policy:} Dynamically computed NIST SP~800-90B~\cite{sp80090b} \S4.4 cutoffs at operational parameter $H_{\text{assumed}}=0.065$\,bits/sample ($\alpha=2^{-20}$: $\text{RCT}<309$, $\text{APT}<509$ over $W=512$) plus MCV and lag-64 periodicity diagnostics are enforced independently on \emph{both} \texttt{raw\_dt} and \texttt{raw\_race}. Any stream failing its gate is zeroed prior to SHAKE-256 conditioning. The conditioned 32-byte digest is then mixed with 32 bytes from Linux \texttt{SYS\_getrandom} (fallback \texttt{/dev/urandom}):
+    \[
+        \text{seed}_{\ell} = \text{SHAKE-256}\bigl(\texttt{"MLKEM-MESI-HYB-v2"} \,\|\, \ell \,\|\, \text{os}_{32} \,\|\, \text{phys}_{32}\bigr), \quad \ell\in\{\texttt{'d'},\texttt{'z'},\texttt{'m'}\}.
+    \]
+    \textbf{Strict entropy accounting:} Only the OS CSPRNG is credited with certified entropy. The seeder fails closed (zeroing output and aborting) if the OS RNG fails, and with \texttt{-DREQUIRE\_PHYS\_GATES=1} also fails closed if either MESI stream fails its gates. We explicitly note that SHAKE-256 hybrid mixing is an operational defense-in-depth combiner rather than a formal NIST SP~800-90C~\cite{sp80090c} RBG construction; FIPS~203 deployments must obtain external seeds from an approved RBG.
+\end{enumerate}
+
+% ============================================================================
+\section{Multi-Platform Verification and Artifact-Free \texttt{dudect} Audit}
+\label{sec:audit}
+
+\subsection{Direct-Fill Branchless \texttt{dudect} Harness and Calibration Methodology}
+\label{sec:harness}
+
+During iterative adversarial auditing of v5 pre-releases on virtualized x86-64 KVM, two-pool and interleaved-slot \texttt{memcpy} staging harnesses triggered false-positive A/A failures ($|t|$ up to $15.72$) even when class-0 and class-1 buffers held identical payloads, attributable to asymmetric L1 cache footprints and source-address offsets prior to $t_0$, as well as finite-pool $\sqrt{N}$ bias. Version~v5.0 eliminates pools and \texttt{memcpy} completely:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item For every trace ($N=20{,}000$/class, $40{,}000$ total per repeat, 3 repeats), a single 64-byte-aligned \texttt{staged} buffer is filled \emph{directly in-place} using fresh \texttt{xorshift64*} words and branchless bit-masking (\texttt{(fixed64 \& \~{}m) | (r \& m)}), executing identical instructions and touching identical addresses for both classes.
+    \item A full hardware memory/instruction barrier (\texttt{dsb sy; isb} on ARM64; \texttt{mfence; lfence} on x86-64) drains the store buffer before $t_0$.
+    \item Analysis computes 1st- and 2nd-order signed Welch's~$t$ across six percentile crops ($p\in\{50,75,90,95,99,100\}\%$, threshold $|t|\le 4.5$), 95\% effect bounds $|d|$ in ns/op, 1{,}000-trial non-parametric label-permutation null checks (\texttt{[PERM]}) on \texttt{[A1]} and \texttt{[A2]} without assuming Gaussian tails, and a 20-repeat monotonic dose-response sweep (\texttt{[DR]}) injecting $0,4,8,16,32,64,128,256$ dependent additions into Class~1 only.
+\end{itemize}
+
+\subsection{Correctness Gates, Stack Hygiene, and Bare-Metal vs.\ Cloud MESI Contrast}
+\label{sec:gates}
+
+Both platforms compile cleanly with \textbf{zero warnings} under \texttt{-Wall -Wextra -Wpedantic} in C++17 and C++20 and pass all deterministic checks identically: \texttt{[K1]} NIST FIPS~202 \texttt{SHAKE-256} vectors; \texttt{[K2]}--\texttt{[K3]} 20{,}000 bit-serial Algorithm~8 checks and 256-coeff digests across SWAR, NEON/AVX2, and \texttt{*\_scrubbed} wrappers; \texttt{[K4]} 1{,}000{,}192-coefficient $\chi^2$ goodness-of-fit ($\eta=2$: $\chi^2=8.754$, $\text{df}=4$; $\eta=3$: $\chi^2=9.243$, $\text{df}=6$; 0 out-of-range); \texttt{[K5]} \texttt{poly\_to\_zq} (4{,}000 polynomials); and \texttt{[S0]} dynamic cutoff and synthetic-stream sanity checks ($\text{RCT}=309$, $\text{APT}=509$).
+
+Table~\ref{tab:platforms} summarizes the structural contrast between bare-metal mobile ARM64 and virtualized cloud x86-64. Two empirical findings stand out: (i) on both Clang~23 and GCC~13, \texttt{[Z1]} detects raw kernel register spills on the stack (5 and 7 words, respectively) and verifies that the public \texttt{*\_scrubbed} wrapper clears them to \textbf{0 hits} (leaky positive control: 17 and 19 hits); and (ii) while ARM64 bare-metal (\texttt{C0<->C7}, distinct physical cores) passes both \texttt{dt\_gate} and \texttt{race\_gate} in 73.85\,ms, Google Colab's KVM VM allocates two same-core SMT siblings (\texttt{core\_id=0, siblings=0-1}), where hypervisor preemption stalls the contender thread for 11{,}796 consecutive bursts. The newly added \texttt{race\_gate} immediately flags \texttt{race\_gate=FAIL} (\texttt{run=11{,}796}, \texttt{apt=512/512}) and zeroes \texttt{raw\_race} prior to mixing, demonstrating that the health-gating design catches VM scheduling anomalies in real time. Furthermore, the elevated \texttt{MESI\_dt} $H_{\text{mcv}}=3.839$ on KVM reflects high-frequency TSC and hypervisor scheduling jitter rather than isolated cross-core coherence, underscoring why cloud VMs are treated as informative environments with only OS RNG entropy credited.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-platform verification summary for \texttt{mlkem\_cbd\_hardened\_v5.cpp} (v5.0): bare-metal ARM64 vs.\ virtualized x86-64 cloud VM (informative).}
+\label{tab:platforms}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Attribute / Gate} & \textbf{Platform 1: ARM64 Bare-Metal} & \textbf{Platform 2: x86-64 Cloud VM (Informative)} \\
+\midrule
+Host / CPU & Samsung Galaxy Z Fold8 (\texttt{SM-F971B} / \texttt{SM8850}) & Google Colab Intel Xeon @ 2.20\,GHz (KVM / GCE) \\
+Compiler \& Flags & \texttt{Clang 23.1.0 -O3 -std=c++17} (0 warn.) & \texttt{GCC 13.3.0 -O3 -march=native -std=c++17} (0 warn.) \\
+HW Threads / Timer & 8 physical cores / 19.2\,MHz \texttt{cntvct\_el0} & 2 vCPUs (1 core $\times$ 2 SMT) / 2.20\,GHz \texttt{rdtsc} \\
+SIMD Path & ARM64 NEON (\texttt{vzip1q\_s8}/\texttt{vzip2q\_s8}) & x86-64 AVX2 (\texttt{\_mm256\_unpacklo/hi\_epi8}) \\
+\texttt{[K1]}--\texttt{[K5]}, \texttt{[S0]} & \textbf{ALL PASS} & \textbf{ALL PASS} \\
+\texttt{[Z1]} Stack Probe & \texttt{raw=5 $\to$ wrapper=0} (ctrl=17, CLEAN) & \texttt{raw=7 $\to$ wrapper=0} (ctrl=19, CLEAN) \\
+\texttt{[P0]} \texttt{keccak\_f1600} & \textbf{147.2\,ns/perm} (31 GPRs) & 2432.9\,ns/perm (16 GPRs, stack spills) \\
+\texttt{[S1]} MESI Placement & \texttt{req C0<->C7}, \texttt{sched\_getcpu=0<->7} (distinct) & \texttt{req C0<->C1}, \texttt{sched\_getcpu=0<->1} (SMT) \\
+\texttt{[S1]} \texttt{dt\_gate} & \textbf{PASS} (run=30, apt=469, $H_{\text{mcv}}$=0.470) & \textbf{PASS} (run=4, apt=82, $H_{\text{mcv}}$=3.839; VM jitter) \\
+\texttt{[S1]} \texttt{race\_gate} & \textbf{PASS} (run=191, apt=380, $H_{\text{mcv}}$=1.064) & \textbf{FAIL} (run=11{,}796, apt=512; zeroed pre-mix) \\
+\texttt{[S1]} Seeding Time & 73.85\,ms (\texttt{OS\_mixed=YES}) & 199.09\,ms (\texttt{OS\_mixed=YES}) \\
+\texttt{dudect} Kernels & \textbf{18/18 PASS} (DIT OFF $\le$2.48; ON $\le$3.76) & \textbf{9/9 PASS} ($\max|t|\le 2.43$ over 27 runs) \\
+\texttt{[PERM]} A/A (1{,}000) & 0/1{,}000 $>4.5$ ($q_{99}=2.47$--$2.58$) & 0/1{,}000 $>4.5$ ($q_{99}=2.45$--$2.59$) \\
+Monotonic \texttt{[DR]} (20) & OFF: 16/20@16 (1.27$\times$); ON: 20/20@32 & 16/20@4, 20/20@64+ (\textbf{0.84$\times$ VALIDATED}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Detailed Direct-Fill \texttt{dudect} and Dose-Response Audit Results}
+\label{sec:dudect_results}
+
+Table~\ref{tab:dudect} presents the complete signed Welch's~$t$ results, analytic $\text{MDE}_{80}$, and 95\% effect bounds across all three audited states: ARM64 Core~7 (\texttt{FEAT\_DIT=OFF} and confirmed \texttt{PSTATE.DIT=1}) and x86-64 KVM Core~1. Every positive control detects timing leakage strongly (coarse \texttt{[T0]} $|t|\in[2276,8413]$; single-branch micro-leak \texttt{[T0b]} $|t|\in[31.3,833.0]$). Every A/A negative control shows zero bias ($|t|\le 2.50$) and passes 1{,}000-trial non-parametric label-permutation calibration with $0/1{,}000$ exceedances above $4.5$ ($q_{99}\in[2.45,2.59]$). Every audited cryptographic kernel passes across both architectures (\textbf{27/27 PASS}). Figure~\ref{fig:dr} plots the 20-repeat monotonic dose-response curves for both platforms, confirming empirical sub-0.1\,ns/op sensitivity on bare-metal ARM64 (\texttt{DIT=OFF}: 16/20 at 16 dep-adds, $0.0274$\,ns/op vs.\ $0.0216$\,ns/op analytic, ratio $1.27\times$) and x86-64 KVM (16/20 at 4 dep-adds, $0.0916$\,ns/op vs.\ $0.1092$\,ns/op analytic, ratio $0.84\times$: \texttt{VALIDATED <=1.25x}).
+
+\begin{table}[htbp]
+\centering
+\caption{Direct-fill branchless 1st- and 2nd-order \texttt{dudect} audit ($N=20{,}000$/class, $B_{\text{CBD}}=64$, $B_{\text{PRF}}=16$, 3 repeats, 6 crops, $|t|\le 4.5$). Worst signed $t$ across 3 repeats and 95\% upper bound $|d|$ (ns/op) shown.}
+\label{tab:dudect}
+\scriptsize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{ARM64 (\texttt{DIT=OFF})}} & \multicolumn{2}{c}{\textbf{ARM64 (\texttt{DIT=ON})}} & \multicolumn{2}{c}{\textbf{x86-64 KVM (AVX2)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Test / Kernel} & \textbf{Worst $t$} & \textbf{$|d|\le$ (ns)} & \textbf{Worst $t$} & \textbf{$|d|\le$ (ns)} & \textbf{Worst $t$} & \textbf{$|d|\le$ (ns)} \\
+\midrule
+\texttt{[T0]} \texttt{cbd2\_vartime} (ctrl) & $+8395.89$ & 160.892 & $+8413.01$ & 112.383 & $+3031.43$ & 385.032 \\
+\texttt{[T0b]} 1-branch micro-leak (ctrl) & $+832.97$ & 2.466 & $+718.96$ & 2.711 & $+61.26$ & 5.290 \\
+\texttt{[A1]} A/A \texttt{cbd2\_swar} (0/1k perm) & $+0.94$ & 0.007 & $+2.03$ & 0.012 & $+2.50$ & 1.193 \\
+\texttt{[A2]} A/A \texttt{PRF+CBD2} (0/1k perm) & $+2.03$ & 1.761 & $+1.13$ & 0.044 & $+2.27$ & 13.546 \\
+\midrule
+\texttt{[T1]} \texttt{cbd2\_swar} 0x00 vs rnd & $+1.44$ & 0.013 & $-2.22$ & 0.016 & $-2.07$ & 0.737 \\
+\texttt{[T1b]} \texttt{cbd2\_swar} 0xFF vs rnd & $+2.33$ & 0.014 & $+1.87$ & 0.014 & $-2.43$ & 1.095 \\
+\texttt{[T2]} \texttt{cbd2\_simd} 0x00 vs rnd & $-2.48$ & 0.072 & $-1.68$ & 0.050 & $+1.37$ & 0.045 \\
+\texttt{[T2b]} \texttt{cbd2\_simd} 0xFF vs rnd & $+2.04$ & 0.015 & $-2.47$ & 0.011 & $+1.67$ & 0.062 \\
+\texttt{[T3]} \texttt{cbd3\_swar} 0x00 vs rnd & $-1.52$ & 0.014 & $-2.13$ & 0.010 & $-2.24$ & 0.082 \\
+\texttt{[T3b]} \texttt{cbd3\_swar} 0xFF vs rnd & $+1.20$ & 0.011 & $-3.76$ & 0.872 & $-2.19$ & 0.076 \\
+\texttt{[T4]} \texttt{PRF+CBD2 (SWAR)} & $+1.60$ & 0.055 & $-1.82$ & 7.402 & $+1.68$ & 2.470 \\
+\texttt{[T4b]} \texttt{PRF+CBD2 (SIMD)} & $-1.17$ & 0.051 & $-2.59$ & 0.067 & $-2.04$ & 11.358 \\
+\texttt{[T5]} \texttt{PRF+CBD3 (SWAR)} & $-2.13$ & 0.084 & $-1.07$ & 4.646 & $+2.26$ & 24.188 \\
+\midrule
+\textbf{Kernel Verdict} & \multicolumn{2}{c}{\textbf{9/9 PASS}} & \multicolumn{2}{c}{\textbf{9/9 PASS}} & \multicolumn{2}{c}{\textbf{9/9 PASS}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.86\textwidth,
+    height=5.2cm,
+    xlabel={Injected Class-1 Delay Dose (dependent additions, log$_2$ scale)},
+    ylabel={Detection Rate (out of 20 runs)},
+    xmode=log,
+    log basis x=2,
+    xtick={1,4,8,16,32,64,128,256},
+    xticklabels={0 (null),4,8,16,32,64,128,256},
+    ymin=-1, ymax=22,
+    ytick={0,4,8,12,16,20},
+    grid=major,
+    grid style={dashed,gray!35},
+    legend pos=south east,
+    legend style={font=\scriptsize},
+    label style={font=\small\sffamily},
+    tick label style={font=\footnotesize\sffamily}
+]
+\addplot[color=piroblue, mark=square*, thick] coordinates {
+    (1,0) (4,3) (8,4) (16,16) (32,20) (64,20) (128,20) (256,20)
+};
+\addlegendentry{ARM64 Core~7 (\texttt{DIT=OFF}, mono@16, 0.0274\,ns/op)}
+
+\addplot[color=piroteal, mark=triangle*, thick, dashed] coordinates {
+    (1,0) (4,10) (8,17) (16,11) (32,20) (64,20) (128,20) (256,20)
+};
+\addlegendentry{ARM64 Core~7 (\texttt{DIT=ON}, mono@32, 0.1342\,ns/op)}
+
+\addplot[color=piroamber, mark=*, thick] coordinates {
+    (1,0) (4,16) (8,16) (16,18) (32,18) (64,20) (128,20) (256,20)
+};
+\addlegendentry{x86-64 KVM Core~1 (mono@4, 0.0916\,ns/op, 0.84$\times$)}
+
+\addplot[color=red!70!black, dotted, thick, domain=1:256] {16};
+\addlegendentry{80\% monotonic detection threshold (16/20)}
+\end{axis}
+\end{tikzpicture}
+\caption{20-repeat dose-response calibration (\texttt{[DR]}) on \texttt{cbd2\_swar} ($B=64$, direct-fill A/A traces with injected Class-1 delay). Zero false positives occur at dose~0 on all three runs ($0/60$ total), and all three curves reach $20/20$ saturation.}
+\label{fig:dr}
+\end{figure}
+
+% ============================================================================
+\section{Independent-Call Throughput and Cover-Fold Latency Benchmarks}
+\label{sec:bench}
+
+All benchmarks call the exact audited \texttt{noinline} kernels directly over 31 interleaved repetitions (exact non-parametric 97.1\% median confidence interval) for both independent-call throughput and cover-fold dependent latency (folding one coefficient per 16-coeff block in CBD$_2$ or per 4-coeff group in CBD$_3$), plus fixed-window multi-threaded aggregate throughput ($12$\,ms windows across all hardware threads). Results for both platforms appear in Table~\ref{tab:bench} and Figure~\ref{fig:bench}.
+
+\begin{table}[htbp]
+\centering
+\caption{Audited \texttt{noinline} kernel performance (31 interleaved reps, exact 97.1\% CI): ARM64 bare-metal (\texttt{SM8850}, \texttt{DIT=CONFIRMED}) vs.\ x86-64 Cloud VM (Intel Xeon 2.20\,GHz KVM, AVX2).}
+\label{tab:bench}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{ARM64 Bare-Metal (\texttt{SM8850})}} & \multicolumn{3}{c}{\textbf{x86-64 Cloud VM (Xeon KVM)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Kernel} & \textbf{C7 1T (ns)} & \textbf{C7 Lat (ns)} & \textbf{8T (M/s)} & \textbf{C0 1T (ns)} & \textbf{C0 Lat (ns)} & \textbf{2T SMT (M/s)} \\
+\midrule
+\texttt{cbd2\_swar} (128B$\to$256) & 31.491 (31.8) & 29.915 (33.4) & 125.716 & 5.403 (185.1) & 5.374 (186.1) & 5.665 \\
+\texttt{cbd2\_simd} (NEON / AVX2) & \textbf{123.625 (8.1)} & \textbf{114.218 (8.8)} & \textbf{488.989} & \textbf{44.221 (22.6)} & \textbf{43.046 (23.2)} & \textbf{57.470} \\
+\texttt{cbd3\_swar} (192B$\to$256) & 30.303 (33.0) & 27.528 (36.3) & 122.063 & 9.726 (102.8) & 8.260 (121.1) & 11.007 \\
+\texttt{PRF+CBD2 (SWAR)} & 3.435 (291.1) & 3.430 (291.5) & 16.808 & 0.514 (1946.2) & 0.511 (1957.7) & 0.557 \\
+\texttt{PRF+CBD2 (SIMD)} & \textbf{3.764 (265.7)} & \textbf{3.777 (264.8)} & \textbf{18.616} & \textbf{0.561 (1783.8)} & \textbf{0.560 (1786.3)} & \textbf{0.589} \\
+\texttt{PRF+CBD3 (SWAR)} & 2.075 (482.0) & 2.042 (489.6) & 9.956 & 0.296 (3378.1) & 0.294 (3402.6) & 0.312 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=16pt,
+    width=0.86\textwidth,
+    height=4.8cm,
+    ylabel={1-Thread Throughput (M poly/s)},
+    symbolic x coords={cbd2\_swar, cbd2\_simd, cbd3\_swar},
+    xticklabels={\texttt{cbd2\_swar}, \texttt{cbd2\_simd} (NEON / AVX2), \texttt{cbd3\_swar}},
+    xtick=data,
+    ymin=0, ymax=145,
+    nodes near coords,
+    nodes near coords style={font=\scriptsize\sffamily, /pgf/number format/fixed, /pgf/number format/precision=1},
+    grid=major,
+    grid style={dashed,gray!35},
+    legend pos=north east,
+    legend style={font=\scriptsize},
+    label style={font=\small\sffamily},
+    tick label style={font=\footnotesize\sffamily},
+    enlarge x limits=0.25
+]
+\addplot[fill=piroblue!85, draw=piroblue] coordinates {
+    (cbd2\_swar, 31.491) (cbd2\_simd, 123.625) (cbd3\_swar, 30.303)
+};
+\addlegendentry{ARM64 Core~7 (\texttt{SM8850}, NEON, 3.9$\times$ SIMD gain)}
+
+\addplot[fill=piroamber!85, draw=piroamber] coordinates {
+    (cbd2\_swar, 5.403) (cbd2\_simd, 44.221) (cbd3\_swar, 9.726)
+};
+\addlegendentry{x86-64 Core~0 (Xeon KVM, AVX2, 8.2$\times$ SIMD gain)}
+\end{axis}
+\end{tikzpicture}
+\caption{Single-thread isolated CBD sampler throughput across architectures (31 interleaved reps, independent calls). Vectorization delivers $3.9\times$ speedup on ARM64 NEON and $8.2\times$ on x86-64 AVX2, while end-to-end \texttt{PRF+CBD} throughput remains bounded by \texttt{keccak\_f1600}.}
+\label{fig:bench}
+\end{figure}
+
+On ARM64 Core~7 (\texttt{DIT=CONFIRMED}), \texttt{cbd2\_neon} reaches 123.625\,M\,poly/s (8.1\,ns/poly) and scales to 488.989\,M\,poly/s across 8 pinned cores; on Core~4 (efficiency/mid cluster), it delivers 48.925\,M\,poly/s (20.4\,ns/poly). On x86-64 Xeon KVM, \texttt{cbd2\_avx2} reaches 44.221\,M\,poly/s (22.6\,ns/poly)---an $8.2\times$ speedup over \texttt{cbd2\_swar} (5.403\,M\,poly/s)---and 57.470\,M\,poly/s across the two SMT siblings. End-to-end \texttt{PRF+CBD} performance is dominated by portable scalar \texttt{keccak\_f1600} (147.2\,ns/perm on ARM64 vs.\ 2432.9\,ns/perm on 16-register x86-64), confirming that multi-way SIMD Keccak (\texttt{KeccakP1600times4}) is the next natural optimization target for full ML-KEM matrix/vector generation.
+
+% ============================================================================
+\section{Discussion, Limitations, and Version Changelog}
+\label{sec:discussion}
+
+\noindent\textbf{Scope and Explicit Limitations.}
+Statistical timing audits (\texttt{dudect} + \texttt{[PERM]} + \texttt{[DR]}) provide quantitative empirical evidence on the tested CPUs, compilers, and optimization flags, not a formal machine-checked constant-time proof. No power or electromagnetic side-channel analysis (TVLA/DPA) was performed. Full ML-KEM \texttt{KeyGen}/\texttt{Encaps}/\texttt{Decaps} NIST ACVP Known-Answer Tests, offline NIST SP~800-90B \texttt{ea\_non\_iid}/\texttt{ea\_restart} evaluations on raw MESI captures, explicit clearing of SIMD vector register banks beyond \texttt{\_mm256\_zeroupper()}, and Intel DOITM (\texttt{IA32\_UARCH\_MISC\_CTL}) toggling remain future work. In \texttt{scrub\_stack(size\_t n)}, callers should preserve the default $n=8192$ full-buffer wipe so the stack region adjacent to the caller frame is always zeroed.
+
+\medskip
+\noindent\textbf{Version Changelog (Concept DOI \texttt{10.5281/zenodo.19635732}).}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{v1.0 (withdrawn):} Preliminary prototype with a SHAKE-bypass exploration and even/odd NEON permutation defect; withdrawn in favor of strict FIPS~203 compliance.
+    \item \textbf{v2.0--v3.0:} Standalone FIPS~202 \texttt{SHAKE-256}, bit-exact \texttt{vzip} NEON sampler, constant-time \texttt{poly\_to\_zq}, empirical \texttt{[Z1]} stack-residue probe, cover-fold latency benchmarks, and dose-response \texttt{dudect} calibration.
+    \item \textbf{v4.0:} Integrated real cross-core MESI cache-coherence contention hybrid root seeder for $(d,z,m)$ with fail-closed OS RNG crediting and dynamically computed SP~800-90B RCT/APT cutoffs.
+    \item \textbf{v5.0 (this release):} Adds exact x86-64 AVX2 sampler (\texttt{cbd2\_avx2}) and \texttt{\_\_restrict\_\_} qualifiers; replaces two-pool \texttt{memcpy} staging with direct in-place branchless \texttt{xorshift64*} filling + full hardware fences + signed~$t$ + 1{,}000-trial \texttt{[PERM]} calibration + 20-repeat monotonic \texttt{[DR]}; adds dual health gating on both \texttt{raw\_dt} and \texttt{raw\_race} with runtime \texttt{sched\_getcpu()} verification; adds \texttt{*\_scrubbed} operation-boundary wrappers; and ships verbatim multi-platform logs (ARM64 bare-metal 18/18 PASS + x86-64 KVM 9/9 PASS).
+\end{itemize}
+
+% ============================================================================
+\section{Licensing, Reproducibility, and AI Assistance Disclosure}
+\label{sec:licensing}
+
+\noindent\textbf{Dual Licensing and TDM Reservation.}
+This manuscript (\texttt{.pdf}, \texttt{.tex}) is licensed under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (\textbf{CC BY-NC-ND 4.0}). All source code, reproduction notebooks, method scope, and verbatim logs are licensed under the \textbf{PolyForm Noncommercial License 1.0.0} (hardware- and software-agnostic scope covering CPU, GPU, FPGA, and ASIC implementations; see \texttt{LICENSE\_v5.txt}). Commercial licensing inquiries: \texttt{lctrnc1@gmail.com} / \texttt{andrespirolo@gmail.com}. Express text-and-data-mining / AI training opt-out is reserved under Art.~4(3) Directive (EU) 2019/790 and Art.~53(1)(c) EU AI Act (\texttt{TDM-Reservation: 1}); standard search and scholarly indexing are permitted.
+
+\medskip
+\noindent\textbf{Reproducibility.}
+The companion archive includes \texttt{mlkem\_cbd\_hardened\_v5.cpp}, \texttt{mlkem\_cbd\_v5\_colab.ipynb}, and both verbatim logs (\texttt{results\_mlkem\_cbd\_\allowbreak hardened\_v5\_arm64\_\allowbreak fold8.txt} and \texttt{results\_mlkem\_cbd\_\allowbreak hardened\_v5\_x86\_64\_\allowbreak colab.txt}). Build and execute cleanly (zero warnings in C++17 and C++20):
+\begin{quote}\scriptsize\ttfamily
+\# ARM64 bare-metal (Clang 23.1.0, SWAR + NEON)\\
+clang++ -O3 -std=c++17 -Wall -Wextra -Wpedantic -pthread \textbackslash\\
+\hspace*{1.2em}mlkem\_cbd\_hardened\_v5.cpp -o mlkem\_cbd\_v5 \&\& ./mlkem\_cbd\_v5\\[4pt]
+\# x86-64 with AVX2 (GCC 13.3.0, SWAR + AVX2)\\
+g++ -O3 -march=native -std=c++17 -Wall -Wextra -Wpedantic -pthread \textbackslash\\
+\hspace*{1.2em}mlkem\_cbd\_hardened\_v5.cpp -o mlkem\_cbd\_v5 \&\& ./mlkem\_cbd\_v5
+\end{quote}
+
+\medskip
+\noindent\textbf{AI-Assisted Adversarial Audit Disclosure.}
+Iterative adversarial review of FIPS~203 compliance, x86-64/ARM64 assembly branch freedom, stack-residue hygiene, SP~800-90B/90C wording, and \texttt{dudect} harness bias was conducted with Google Gemini and Anthropic Claude. Adversarial review directly identified two-pool \texttt{memcpy} L1 bias on KVM, auto-vectorizer pointer-alias checks, and ungated \texttt{raw\_race} mixing; all fixes were implemented and empirically verified on real ARM64 bare-metal and x86-64 KVM hardware.
+
+% ============================================================================
+\begin{thebibliography}{10}
+\small
+
+\bibitem{fips203}
+National Institute of Standards and Technology, \textit{Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)}, Federal Information Processing Standards Publication 203 (FIPS~203), Aug. 2024. \url{https://doi.org/10.6028/NIST.FIPS.203}
+
+\bibitem{fips202}
+National Institute of Standards and Technology, \textit{SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions}, FIPS~202, Aug. 2015. \url{https://doi.org/10.6028/NIST.FIPS.202}
+
+\bibitem{dudect}
+O.~Reparaz, J.~Balasch, and I.~Verbauwhede, ``Dude, is my code constant time?,'' in \textit{Proc.\ DATE 2017}, pp.~1697--1702, 2017.
+
+\bibitem{sp80090b}
+M.~S. Turan, E.~Barker, J.~Kelsey, K.~A. McKay, M.~L. Baish, and M.~Boyle, \textit{Recommendation for the Entropy Sources Used for Random Bit Generation}, NIST SP~800-90B, Jan. 2018. \url{https://doi.org/10.6028/NIST.SP.800-90B}
+
+\bibitem{sp80090c}
+E.~Barker, J.~Kelsey, K.~McKay, A.~Roginsky, and M.~S. Turan, \textit{Recommendation for Random Bit Generator (RBG) Constructions}, NIST SP~800-90C, 2022.
+
+\bibitem{arm_dit}
+Arm Limited, \textit{Arm Architecture Reference Manual for A-profile Architecture: FEAT\_DIT (Data Independent Timing)}, Section D1.7 / \texttt{PSTATE.DIT}, 2024.
+
+\bibitem{pqclean}
+M.~J. Kannwischer, P.~Schwabe, D.~Stebila, and T.~Wiggers, ``PQClean: Clean, portable, tested implementations of post-quantum cryptography,'' \url{https://github.com/PQClean/PQClean}.
+
+\bibitem{pirolo_v28}
+A.~S. Pirolo, \textit{User-Space Physical Seeder for Mersenne Twister and Modern PRNGs (Revision v2.8)}, Zenodo, Dec. 2026. \url{https://doi.org/10.5281/zenodo.19622897}
+
+\bibitem{pirolo_bignum}
+A.~S. Pirolo, \textit{Hardened 256/512-bit Constant-Time Bignum and Montgomery CIOS (v5.0)}, Zenodo, Dec. 2026. \url{https://doi.org/10.5281/zenodo.19638184}
+
+\bibitem{pirolo_ecdsa}
+A.~S. Pirolo, \textit{Hardened Constant-Time ECDSA}, Zenodo, Dec. 2026. \url{https://doi.org/10.5281/zenodo.24964109}
+
+\end{thebibliography}
+
+\end{document}
