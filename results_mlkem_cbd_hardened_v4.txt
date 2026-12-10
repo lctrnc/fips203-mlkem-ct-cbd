@@ -1,0 +1,129 @@
+========================================================================================================================
+ HARDENED FIPS 203 ML-KEM CONSTANT-TIME CBD SAMPLER & MESI HYBRID ROOT SEEDER (UNIFIED BENCH + DISTINCT-INPUT DUDECT, v2.2)
+ Concept DOI: 10.5281/zenodo.19635732 | Compiler: Clang 23.1.0  | C++ std: 201703 | KECCAK_ZERO_TEMPS=0 | REQUIRE_PHYS_GATES=0
+ Timestamp: 2026-12-09 23:08:23 | HW threads: 8 | Timer: 19200000 Hz (cntfrq_el0) | Arch: ARM64 | FEAT_DIT: AVAILABLE
+ Device: SM-F971B | SoC: SM8850
+========================================================================================================================
+ [K1] FIPS 202 SHAKE-256 NIST vectors (0B, abc, 136B, 128/192B)   : PASS
+ [K2] FIPS 203 Alg.8 SamplePolyCBD_2 (SWAR+NEON vzip, 20K + 256c hash) : PASS
+ [K3] FIPS 203 Alg.8 SamplePolyCBD_3 (SWAR, 20K + 256c hash)      : PASS
+ [K4] 1M-coeff FIPS 203 CBD chi2 (eta=2: 8.754 df=4 | eta=3: 9.243 df=6, OOR=0) : PASS
+ [K5] poly_to_zq (signed -> Z_3329, 4000 polys, eta 2/3)           : PASS
+ [S0] Seeder logic: RCT=309 APT=509 (computed @H=0.065); diag H_min zero=-0.000 periodic(lag 3)=-0.000 random=7.434 : PASS
+ [Z1] Stack residue after PRF+CBD2 (SWAR): hits=5, after scrub_stack=0, leaky control=17 : RESIDUE (spilled words; call scrub_stack() per operation)
+ [P0] keccak_f1600: median 147.2 ns/perm (KECCAK_ZERO_TEMPS=0, st0=12)
+ [S1] MESI Hybrid Root Seeds (d,z,m; C0<->C7, burst=8, 3x36528 samp): CREDIT=OS getrandom; MESI contention supplementary. RCT<309/APT<509 (computed @H=0.065, ASSUMED) gates=PASS, max_run=32, max_apt=417/512; MESI_dt H_mcv=0.442 H_lag=0.599 (lag 7); MESI_race H_mcv=0.523 H_lag=0.224 (lag 8) -> diag>=H_assumed; OS_mixed=YES: 58.80 ms total, redacted
+
+[A] ISOLATED & FULL FIPS 203 BENCHMARKS ON AUDITED NOINLINE KERNELS (DIRECT CALLS)
+
+--- 1-THREAD PINNED CORE 4 (31 interleaved reps, exact 97.1% CI, DIT=CONFIRMED) ---
+  THROUGHPUT: independent calls (input never depends on previous output)
+Kernel                   | Median (M poly/s) |   97.1% CI (M poly/s)   | IQR (M/s) | ns/poly
+-------------------------|-------------------|-------------------------|-----------|--------
+cbd2_swar (128B->256)    |            12.398 | [    12.396,     12.401] |     0.005 |    80.7
+cbd2_neon (exact vzip)   |            49.571 | [    49.520,     49.609] |     0.137 |    20.2
+cbd3_swar (192B->256)    |            11.852 | [    11.850,     11.856] |     0.009 |    84.4
+FIPS203 PRF+CBD2 (SWAR)  |             1.957 | [     1.956,      1.957] |     0.002 |   511.1
+FIPS203 PRF+CBD2 (NEON)  |             2.207 | [     2.206,      2.208] |     0.003 |   453.1
+FIPS203 PRF+CBD3 (SWAR)  |             1.153 | [     1.153,      1.153] |     0.001 |   867.2
+  LATENCY: dependent chain through a cover-fold of EVERY block (includes fold cost)
+Kernel                   | Median (M poly/s) |   97.1% CI (M poly/s)   | IQR (M/s) | ns/poly
+-------------------------|-------------------|-------------------------|-----------|--------
+cbd2_swar (128B->256)    |            11.580 | [    11.573,     11.583] |     0.013 |    86.4
+cbd2_neon (exact vzip)   |            42.927 | [    42.902,     42.959] |     0.067 |    23.3
+cbd3_swar (192B->256)    |            10.707 | [    10.706,     10.710] |     0.007 |    93.4
+FIPS203 PRF+CBD2 (SWAR)  |             1.931 | [     1.930,      1.933] |     0.005 |   517.8
+FIPS203 PRF+CBD2 (NEON)  |             2.180 | [     2.177,      2.183] |     0.007 |   458.7
+FIPS203 PRF+CBD3 (SWAR)  |             1.144 | [     1.143,      1.144] |     0.001 |   874.4
+
+--- 1-THREAD PINNED CORE 7 (31 interleaved reps, exact 97.1% CI, DIT=CONFIRMED) ---
+  THROUGHPUT: independent calls (input never depends on previous output)
+Kernel                   | Median (M poly/s) |   97.1% CI (M poly/s)   | IQR (M/s) | ns/poly
+-------------------------|-------------------|-------------------------|-----------|--------
+cbd2_swar (128B->256)    |            31.794 | [    31.649,     32.106] |     0.579 |    31.5
+cbd2_neon (exact vzip)   |           124.317 | [   123.695,    125.062] |     2.528 |     8.0
+cbd3_swar (192B->256)    |            30.190 | [    30.109,     30.369] |     0.316 |    33.1
+FIPS203 PRF+CBD2 (SWAR)  |             3.470 | [     3.443,      3.489] |     0.052 |   288.1
+FIPS203 PRF+CBD2 (NEON)  |             3.757 | [     3.741,      3.795] |     0.064 |   266.1
+FIPS203 PRF+CBD3 (SWAR)  |             2.087 | [     2.068,      2.097] |     0.037 |   479.2
+  LATENCY: dependent chain through a cover-fold of EVERY block (includes fold cost)
+Kernel                   | Median (M poly/s) |   97.1% CI (M poly/s)   | IQR (M/s) | ns/poly
+-------------------------|-------------------|-------------------------|-----------|--------
+cbd2_swar (128B->256)    |            30.366 | [    30.267,     30.493] |     0.331 |    32.9
+cbd2_neon (exact vzip)   |           114.090 | [   112.968,    115.116] |     2.538 |     8.8
+cbd3_swar (192B->256)    |            26.451 | [    26.258,     26.592] |     0.387 |    37.8
+FIPS203 PRF+CBD2 (SWAR)  |             3.457 | [     3.439,      3.500] |     0.070 |   289.3
+FIPS203 PRF+CBD2 (NEON)  |             3.754 | [     3.724,      3.797] |     0.084 |   266.4
+FIPS203 PRF+CBD3 (SWAR)  |             2.047 | [     2.027,      2.056] |     0.046 |   488.6
+
+--- 8-THREAD CORE-PINNED FIXED-WINDOW AGGREGATE (31 reps x 12ms, independent calls, exact 97.1% CI, DIT=CONFIRMED) ---
+  THROUGHPUT (sum over 8 pinned threads)
+Kernel                   | Median (M poly/s) |   97.1% CI (M poly/s)   | IQR (M/s)
+-------------------------|-------------------|-------------------------|----------
+cbd2_swar (128B->256)    |           126.221 | [   124.541,    128.407] |     6.161
+cbd2_neon (exact vzip)   |           497.555 | [   492.487,    502.232] |    14.453
+cbd3_swar (192B->256)    |           123.106 | [   119.165,    124.322] |     6.430
+FIPS203 PRF+CBD2 (SWAR)  |            17.091 | [    16.786,     17.456] |     1.089
+FIPS203 PRF+CBD2 (NEON)  |            19.269 | [    18.932,     19.530] |     0.958
+FIPS203 PRF+CBD3 (SWAR)  |            10.179 | [     9.989,     10.376] |     0.465
+
+[B] NON-CHAINING DISTINCT-INPUT-PER-CALL 1ST & 2ND ORDER DUDECT AUDIT
+    Design: N=20000/class, B_CBD=64, B_PRF=16, 3 repeats, 6 crops, |t|<=4.5, Pinned Core 7
+
+--- AUDIT, FEAT_DIT = OFF (Core 7, kernel must not depend on DIT) ---
+[T0] Control: cbd2_vartime 0 vs rand     | runs: 2902.24 2429.07 2619.01 | worst o1/p 50 | MDE80  0.240 | |d|<=98.600 ns/op | LEAK DETECTED (control OK)
+[T0b] Micro-leak: 1 secret branch        | runs:  331.24  376.86  434.43 | worst o1/p 75 | MDE80  0.035 | |d|<= 2.212 ns/op | LEAK DETECTED (control OK)
+[A1] A/A: cbd2_swar rand vs rand         | runs:    1.35    0.62    1.02 | worst o1/p 50 | MDE80  0.030 | |d|<= 0.015 ns/op | NO BIAS (A/A OK)
+[A2] A/A: PRF+CBD2 rand vs rand          | runs:    2.31    2.12    0.85 | worst o1/p100 | MDE80  0.289 | |d|<= 0.139 ns/op | NO BIAS (A/A OK)
+[T1] cbd2_swar: 0x00 vs rand             | runs:    1.14    0.98    0.75 | worst o1/p100 | MDE80  0.042 | |d|<= 0.021 ns/op | NO LEAK DETECTED (PASS)
+[T1b] cbd2_swar: 0xFF vs rand            | runs:    1.04    1.01    1.30 | worst o1/p 50 | MDE80  0.024 | |d|<= 0.014 ns/op | NO LEAK DETECTED (PASS)
+[T2] cbd2_neon (vzip): 0x00 vs rand      | runs:    2.93    1.83    1.88 | worst o1/p 90 | MDE80  0.019 | |d|<= 0.017 ns/op | NO LEAK DETECTED (PASS)
+[T2b] cbd2_neon (vzip): 0xFF vs rand     | runs:    0.71    1.99    0.85 | worst o1/p100 | MDE80  0.017 | |d|<= 0.008 ns/op | NO LEAK DETECTED (PASS)
+[T3] cbd3_swar: 0x00 vs rand             | runs:    1.93    1.19    1.88 | worst o2/p 90 | MDE80  0.051 | |d|<= 0.028 ns/op | NO LEAK DETECTED (PASS)
+[T3b] cbd3_swar: 0xFF vs rand            | runs:    1.83    2.47    1.11 | worst o2/p 50 | MDE80  0.044 | |d|<= 0.031 ns/op | NO LEAK DETECTED (PASS)
+[T4] FIPS203 PRF+CBD2 (SWAR): 0 vs rnd   | runs:    0.50    1.69    1.90 | worst o1/p 99 | MDE80  0.298 | |d|<= 0.112 ns/op | NO LEAK DETECTED (PASS)
+[T4b] FIPS203 PRF+CBD2 (NEON): 0 vs rnd  | runs:    1.92    1.26    1.46 | worst o2/p100 | MDE80  0.106 | |d|<= 0.056 ns/op | NO LEAK DETECTED (PASS)
+[T5] FIPS203 PRF+CBD3 (SWAR): 0 vs rnd   | runs:    2.02    1.71    1.14 | worst o1/p100 | MDE80  0.126 | |d|<= 0.071 ns/op | NO LEAK DETECTED (PASS)
+[DR] Dose-response calibration (cbd2_swar, B=64, A/A data + injected delay in Class 1):
+     dose=   0 dep-adds | est. effect  -0.0010 ns/op | median max|t|     1.58 | detected 0/10
+     dose=   4 dep-adds | est. effect  -0.0017 ns/op | median max|t|     1.23 | detected 0/10
+     dose=   8 dep-adds | est. effect   0.0055 ns/op | median max|t|     1.24 | detected 0/10
+     dose=  16 dep-adds | est. effect   0.0194 ns/op | median max|t|     3.85 | detected 1/10
+     dose=  32 dep-adds | est. effect   0.0551 ns/op | median max|t|    11.84 | detected 10/10
+     dose=  64 dep-adds | est. effect   0.1698 ns/op | median max|t|    37.14 | detected 10/10
+     dose= 128 dep-adds | est. effect   0.4153 ns/op | median max|t|    90.05 | detected 10/10
+     dose= 256 dep-adds | est. effect   0.9279 ns/op | median max|t|   198.80 | detected 10/10
+     => empirical MDE80 ~ 0.0551 ns/op vs analytic 0.0422 ns/op (analytic is SUPPORTED by the injected-delay data)
+
+ [DIT readback: PSTATE.DIT=1 CONFIRMED]
+--- AUDIT, FEAT_DIT = ON (Core 7) ---
+[T0] Control: cbd2_vartime 0 vs rand     | runs: 1841.10 7905.38 9143.35 | worst o1/p 75 | MDE80  0.256 | |d|<=90.479 ns/op | LEAK DETECTED (control OK)
+[T0b] Micro-leak: 1 secret branch        | runs:  292.72  308.96  301.79 | worst o1/p 99 | MDE80  0.040 | |d|<= 2.183 ns/op | LEAK DETECTED (control OK)
+[A1] A/A: cbd2_swar rand vs rand         | runs:    2.06    1.25    1.36 | worst o2/p 50 | MDE80  0.025 | |d|<= 0.013 ns/op | NO BIAS (A/A OK)
+[A2] A/A: PRF+CBD2 rand vs rand          | runs:    2.83    2.28    0.41 | worst o2/p 50 | MDE80  0.296 | |d|<= 0.183 ns/op | NO BIAS (A/A OK)
+[T1] cbd2_swar: 0x00 vs rand             | runs:    0.90    0.98    1.54 | worst o1/p 50 | MDE80  0.040 | |d|<= 0.019 ns/op | NO LEAK DETECTED (PASS)
+[T1b] cbd2_swar: 0xFF vs rand            | runs:    1.90    1.11    0.92 | worst o1/p100 | MDE80  0.025 | |d|<= 0.013 ns/op | NO LEAK DETECTED (PASS)
+[T2] cbd2_neon (vzip): 0x00 vs rand      | runs:    1.68    1.24    0.82 | worst o1/p 90 | MDE80  0.019 | |d|<= 0.013 ns/op | NO LEAK DETECTED (PASS)
+[T2b] cbd2_neon (vzip): 0xFF vs rand     | runs:    2.41    1.18    1.23 | worst o1/p 90 | MDE80  0.017 | |d|<= 0.014 ns/op | NO LEAK DETECTED (PASS)
+[T3] cbd3_swar: 0x00 vs rand             | runs:    1.43    1.53    1.15 | worst o1/p 90 | MDE80  0.051 | |d|<= 0.031 ns/op | NO LEAK DETECTED (PASS)
+[T3b] cbd3_swar: 0xFF vs rand            | runs:    1.13    1.59    0.54 | worst o1/p100 | MDE80  0.047 | |d|<= 0.030 ns/op | NO LEAK DETECTED (PASS)
+[T4] FIPS203 PRF+CBD2 (SWAR): 0 vs rnd   | runs:    1.13    1.16    2.71 | worst o1/p 99 | MDE80  0.292 | |d|<= 0.161 ns/op | NO LEAK DETECTED (PASS)
+[T4b] FIPS203 PRF+CBD2 (NEON): 0 vs rnd  | runs:    1.41    1.79    1.23 | worst o2/p 75 | MDE80  0.126 | |d|<= 0.066 ns/op | NO LEAK DETECTED (PASS)
+[T5] FIPS203 PRF+CBD3 (SWAR): 0 vs rnd   | runs:    1.94    1.65    1.12 | worst o1/p 50 | MDE80  0.490 | |d|<= 0.329 ns/op | NO LEAK DETECTED (PASS)
+[DR] Dose-response calibration (cbd2_swar, B=64, A/A data + injected delay in Class 1):
+     dose=   0 dep-adds | est. effect   0.0006 ns/op | median max|t|     1.03 | detected 0/10
+     dose=   4 dep-adds | est. effect   0.0006 ns/op | median max|t|     1.31 | detected 0/10
+     dose=   8 dep-adds | est. effect   0.0043 ns/op | median max|t|     1.68 | detected 0/10
+     dose=  16 dep-adds | est. effect   0.0160 ns/op | median max|t|     3.53 | detected 0/10
+     dose=  32 dep-adds | est. effect   0.0511 ns/op | median max|t|     9.36 | detected 10/10
+     dose=  64 dep-adds | est. effect   0.1424 ns/op | median max|t|    38.10 | detected 10/10
+     dose= 128 dep-adds | est. effect   0.4149 ns/op | median max|t|    98.39 | detected 10/10
+     dose= 256 dep-adds | est. effect   0.9287 ns/op | median max|t|   169.96 | detected 10/10
+     => empirical MDE80 ~ 0.0511 ns/op vs analytic 0.0414 ns/op (analytic is SUPPORTED by the injected-delay data)
+
+========================================================================================================================
+ SUMMARY: kernel dudect tests 18/18 PASS (9 tests x 2 DIT state(s); NOT independent) | 648 null statistics at |t|>4.5 (p=6.80e-06 each): family-wise false-alarm bound ~4.39e-03
+ Limits: statistical evidence on this SoC/compiler/flags, not a proof; no power/EM (TVLA/DPA) audit; register spills only probed by [Z1] (8 KiB window).
+ Entropy: OS RNG is credited; MESI cache-coherence contention is mixed via SHAKE-256 (full SP 800-90B ea_non_iid/ea_restart characterization on this SoC remains future work).
+ Saved logs to: results_mlkem_cbd_hardened.txt
+========================================================================================================================
